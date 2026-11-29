@@ -26,14 +26,14 @@ const int mac_micros = 2400;  // +90 degrees
 // ============================================================
 float current_anglex = 0.0;
 float current_angley = 0.0;
-const float STEP_size = 2.0;
+const float STEP_size = 5.0;
 
 // EMA-filtered sonar distance (numerical method: Exponential Moving Average)
 float filtered_distance = 100.0;  // Default fallback distance (cm)
 const float EMA_ALPHA = 0.3;      // Smoothing factor (0.3 = moderate smoothing)
 
 // Laser toggle state for manual aiming
-bool laser_on = false;
+int laser = 0;
 
 Servo servox;
 Servo servoy;
@@ -49,6 +49,8 @@ void setangle(Servo &s, float c) {
   float t = (angle + 90.0) / 180.0;              // Normalize to 0.0 - 1.0
   int pwm = (int)lerp((float)Min_micros, (float)mac_micros, t);
   s.writeMicroseconds(pwm);
+  s.detach();
+  
 }
 
 // ============================================================
@@ -139,7 +141,7 @@ void drawLaserPath(const LaserPath &path) {
 
     // Handle stroke start: turn laser OFF, move to position, then turn ON
     if (pt.flags & LP_STROKE_START) {
-      digitalWrite(diode_pin, LOW);
+      analogWrite(diode_pin, 0);
       delay(20);  // Brief pause with laser off before moving
 
       setangle(servox, angles.angle_x);
@@ -148,10 +150,10 @@ void drawLaserPath(const LaserPath &path) {
       current_angley = angles.angle_y;
 
       delay(150);  // Let SG90 finish travel before turning laser on
-      digitalWrite(diode_pin, HIGH);
+      analogWrite(diode_pin, 255 );
     } else {
       // Normal drawing point
-      digitalWrite(diode_pin, (pt.flags & LP_LASER_ON) ? HIGH : LOW);
+      
 
       setangle(servox, angles.angle_x);
       setangle(servoy, angles.angle_y);
@@ -168,7 +170,7 @@ void drawLaserPath(const LaserPath &path) {
   }
 
   // Done — turn laser off and return to center
-  digitalWrite(diode_pin, LOW);
+  analogWrite(diode_pin, 0);
   current_anglex = 0.0;
   current_angley = 0.0;
   setangle(servox, current_anglex);
@@ -225,16 +227,16 @@ void loop() {
       current_anglex = 0.0;
       current_angley = 0.0;
     } else if (input == 'l' || input == 'L') {
-      laser_on = !laser_on;
-      digitalWrite(diode_pin, laser_on ? HIGH : LOW);
-      Serial.print("Laser: "); Serial.println(laser_on ? "ON" : "OFF");
+      laser = 255;
+      analogWrite(diode_pin, 255);
+      Serial.print("Laser: "); Serial.println(laser);
       return;
     } else if (input == 'p' || input == 'P') {
       printStatus();
       return;
     } else if (input == 't' || input == 'T') {
       drawLaserPath(PATH_T);
-      laser_on = false;
+      laser = 0;
       return;
     } else {
       return;
