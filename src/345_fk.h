@@ -8,4 +8,4 @@ typedef struct{
 points angles_points(float angle_x, float angle_y, float d);
 
 
-#endif _345_fk_h
+#endif // _345_fk_h
