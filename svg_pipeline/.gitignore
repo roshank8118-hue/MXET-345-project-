@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+tests/host/harness
+tests/host/harness.exe
+tests/host/*.txt
+.pio/
